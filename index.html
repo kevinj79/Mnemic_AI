@@ -4,12 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
-  <title>Study App</title>
+  <title>Mnemic</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app" class="start">
-    <header><h1>Study App</h1></header>
+  <div id="app" class="boot">
+    <button id="open-settings" type="button">Settings</button>
+    <button id="new-chat" type="button">New chat</button>
+
+    <header><h1>Mnemic</h1></header>
+
+    <section id="setup">
+      <p class="lead">Connect your Gemini account to get started.</p>
+      <form id="setup-form" autocomplete="off">
+        <label for="key">Gemini API key</label>
+        <input id="key" type="password" spellcheck="false" placeholder="Paste your key" />
+
+        <label for="model">Model name</label>
+        <input id="model" type="text" spellcheck="false" placeholder="gemini-xxx-xxx" />
+
+        <p class="hint">Copy the model name exactly as it appears in the Google AI Studio model picker.</p>
+        <p id="setup-error" class="error" hidden></p>
+
+        <div class="row">
+          <button id="setup-cancel" type="button" hidden>Cancel</button>
+          <span class="spacer"></span>
+          <button id="setup-save" type="submit">Continue</button>
+        </div>
+      </form>
+      <p class="fine">Your key stays on this computer and is only sent to Google.</p>
+    </section>
 
     <main id="output-wrap"><div id="output"></div></main>
 

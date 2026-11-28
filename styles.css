@@ -162,3 +162,66 @@ button:disabled { opacity: 0.5; cursor: default; }
 #output code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
 #output :not(pre) > code { padding: 0.1em 0.35em; background: var(--surface); border-radius: 5px; }
 .error { color: var(--error); }
+
+/* Boot: hide everything until we know whether a key is saved */
+#app.boot > * { visibility: hidden; }
+
+/* Settings button, top right of the window */
+#open-settings { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 5; }
+
+/* Setup screen */
+#setup { display: none; }
+#app.setup { justify-content: center; align-items: center; padding: 1rem; }
+#app.setup header h1 { font-size: clamp(2rem, 6vw, 3.2rem); margin-bottom: 0.5rem; }
+#app.setup #setup { display: block; width: min(100%, 420px); }
+#app.setup #output-wrap,
+#app.setup #composer,
+#app.setup #start-status,
+#app.setup #open-settings { display: none; }
+
+#setup .lead { margin: 0 0 0.5rem; text-align: center; color: var(--muted); }
+#setup label { display: block; margin: 1rem 0 0.35rem; font-size: 0.9rem; color: var(--muted); }
+#setup input {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: 0;
+}
+#setup input:focus { border-color: var(--accent); }
+#setup .hint, #setup .fine { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--muted); }
+#setup .fine { text-align: center; margin-top: 1.25rem; }
+#setup .error { margin: 0.6rem 0 0; }
+#setup .row { margin-top: 1rem; }
+#setup-save { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+/* New chat button, top left of the window (only shown during a conversation) */
+#new-chat { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 5; }
+#app:not(.chat) #new-chat { display: none; }
+
+/* Conversation thread */
+.msg { margin: 0 0 1.25rem; animation: fade 0.25s ease; }
+.msg.user { display: flex; justify-content: flex-end; }
+.msg.user .bubble {
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg.user .file { display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+.msg.ai > :first-child { margin-top: 0; }
+.divider {
+  margin: 1.5rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+#output .loading { justify-content: flex-start; padding: 0.25rem 0 1rem; }
