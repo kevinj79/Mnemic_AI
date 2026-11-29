@@ -9,8 +9,8 @@
 </head>
 <body>
   <div id="app" class="boot">
+    <button id="toggle-sidebar" type="button">Menu</button>
     <button id="open-settings" type="button">Settings</button>
-    <button id="new-chat" type="button">New chat</button>
 
     <header><h1>Mnemic</h1></header>
 
@@ -37,11 +37,41 @@
 
     <main id="output-wrap"><div id="output"></div></main>
 
+    <section id="deck">
+      <div class="deck-top">
+        <button id="deck-back" type="button">Back</button>
+        <div class="deck-heading">
+          <strong id="deck-title"></strong>
+          <span id="deck-focus"></span>
+        </div>
+        <span id="deck-count"></span>
+      </div>
+
+      <div class="card-scene">
+        <div id="card" class="card" role="button" tabindex="0" aria-label="Flashcard, press to flip">
+          <div class="face front"><span id="card-front"></span></div>
+          <div class="face back"><span id="card-back"></span></div>
+        </div>
+      </div>
+
+      <p class="card-hint">Click the card or press space to flip. Arrow keys move between cards.</p>
+
+      <div class="deck-controls">
+        <button id="prev" type="button">Previous</button>
+        <button id="shuffle" type="button">Shuffle</button>
+        <button id="next" type="button">Next</button>
+      </div>
+    </section>
+
     <section id="composer">
       <div class="box">
         <textarea id="prompt" rows="1" placeholder="Ask a question, or attach a PDF and tell me how to format it"></textarea>
+        <p id="fc-hint" class="fc-hint" hidden>
+          Flashcards need a PDF and a short focus. For a language, give your level (A1, A2, B1). For history, try events, acts, or laws. For science, try vocab or how a drug or body system works.
+        </p>
         <div class="row">
           <button id="attach" type="button">Attach PDF</button>
+          <button id="flash-btn" type="button" aria-pressed="false">Flashcard</button>
           <span id="chip" hidden>
             <span id="chip-name"></span>
             <button id="chip-remove" type="button" aria-label="Remove PDF">×</button>
@@ -54,7 +84,23 @@
     </section>
 
     <div id="start-status"></div>
+
+    <div id="scrim"></div>
+    <aside id="sidebar" aria-label="Menu">
+      <div class="sidebar-head">
+        <strong>Mnemic</strong>
+        <button id="close-sidebar" type="button" aria-label="Close">×</button>
+      </div>
+      <button id="sidebar-new" type="button">New chat</button>
+      <div id="sidebar-lists">
+        <h2 class="list-title">Chats</h2>
+        <div id="chat-list"></div>
+        <h2 class="list-title">Flashcards</h2>
+        <div id="deck-list"></div>
+      </div>
+    </aside>
   </div>
   <script src="renderer.js"></script>
+  <script src="flashcards.js"></script>
 </body>
 </html>

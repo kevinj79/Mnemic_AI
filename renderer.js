@@ -12,18 +12,24 @@ const chip = document.getElementById("chip");
 const chipName = document.getElementById("chip-name");
 const chipRemove = document.getElementById("chip-remove");
 const settingsBtn = document.getElementById("open-settings");
-const newChatBtn = document.getElementById("new-chat");
 const setupForm = document.getElementById("setup-form");
 const keyInput = document.getElementById("key");
 const modelInput = document.getElementById("model");
 const setupError = document.getElementById("setup-error");
 const setupSave = document.getElementById("setup-save");
 const setupCancel = document.getElementById("setup-cancel");
+const sidebar = document.getElementById("sidebar");
+const scrim = document.getElementById("scrim");
+const chatList = document.getElementById("chat-list");
+const toggleSidebarBtn = document.getElementById("toggle-sidebar");
+const closeSidebarBtn = document.getElementById("close-sidebar");
+const sidebarNewBtn = document.getElementById("sidebar-new");
 
 let attached = null;
 let busy = false;
-let turnCount = 0;      // finished exchanges in the current conversation
-let errorEl = null;     // the error message currently shown in the thread, if any
+let turnCount = 0;        // finished exchanges in the chat on screen
+let currentId = null;     // id of the saved chat on screen, null for a fresh one
+let errorEl = null;       // the error message currently shown in the thread, if any
 let returnMode = "start"; // where Cancel and a successful settings save send you back to
 
 /* ---------- tiny markdown to HTML converter ---------- */
@@ -213,11 +219,11 @@ function addAIMessage(markdown) {
   return el;
 }
 
-function makeDivider(text) {
-  const el = document.createElement("div");
-  el.className = "divider";
-  el.textContent = text;
-  return el;
+function resetThread() {
+  output.innerHTML = "";
+  turnCount = 0;
+  errorEl = null;
+  startStatus.innerHTML = "";
 }
 
 function setBusy(value) {
@@ -225,8 +231,9 @@ function setBusy(value) {
   sendBtn.disabled = value;
   attachBtn.disabled = value;
   chipRemove.disabled = value;
-  newChatBtn.disabled = value;
+  sidebarNewBtn.disabled = value;
   settingsBtn.disabled = value;
+  flashBtn.disabled = value;
 }
 
 function fileToBase64(file) {
@@ -244,18 +251,123 @@ function clearAttachment() {
   chip.hidden = true;
 }
 
+/* ---------- chats and sidebar ---------- */
+
+async function startNewChat({ keepDraft = false } = {}) {
+  await window.api.newChat();
+  resetThread();
+  currentId = null;
+  if (!keepDraft) {
+    input.value = "";
+    clearAttachment();
+  }
+  setMode("start");
+}
+
+async function openChat(id) {
+  if (busy) return;
+  const chat = await window.api.openChat(id);
+  if (!chat) {
+    refreshSidebar(); // the file was unreadable or gone, so it drops off the list
+    return;
+  }
+  closeSidebar();
+  resetThread();
+  for (const m of chat.messages) {
+    if (m.role === "user") addUserMessage(m.text, m.file);
+    else addAIMessage(m.text);
+  }
+  turnCount = Math.floor(chat.messages.length / 2);
+  currentId = chat.id;
+  clearAttachment();
+  setMode("chat");
+  wrap.scrollTop = wrap.scrollHeight;
+  input.focus();
+}
+
+async function removeChat(id) {
+  if (busy) return;
+  if (!confirm("Delete this chat? This can't be undone.")) return;
+  await window.api.deleteChat(id);
+  if (id === currentId) await startNewChat();
+  refreshSidebar();
+}
+
+async function refreshSidebar() {
+  const chats = await window.api.listChats();
+  chatList.innerHTML = "";
+  if (!chats.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No saved chats yet.";
+    chatList.append(empty);
+    return;
+  }
+  for (const c of chats) {
+    const row = document.createElement("div");
+    row.className = "chat-row" + (c.id === currentId ? " active" : "");
+
+    const open = document.createElement("button");
+    open.className = "chat-open";
+    open.textContent = c.title;
+    open.title = c.title;
+    open.addEventListener("click", () => openChat(c.id));
+
+    const del = document.createElement("button");
+    del.className = "chat-delete";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "Delete chat");
+    del.addEventListener("click", () => removeChat(c.id));
+
+    row.append(open, del);
+    chatList.append(row);
+  }
+}
+
+function openSidebar() {
+  refreshSidebar();
+  refreshDecks();
+  sidebar.classList.add("open");
+  scrim.classList.add("open");
+}
+
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  scrim.classList.remove("open");
+}
+
+toggleSidebarBtn.addEventListener("click", () => {
+  if (sidebar.classList.contains("open")) closeSidebar();
+  else openSidebar();
+});
+closeSidebarBtn.addEventListener("click", closeSidebar);
+scrim.addEventListener("click", closeSidebar);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeSidebar();
+});
+
+sidebarNewBtn.addEventListener("click", async () => {
+  if (busy) return;
+  closeSidebar();
+  await startNewChat();
+  input.focus();
+});
+
 /* ---------- sending ---------- */
 
 async function submit() {
   if (busy) return;
+  if (flashMode) return submitFlashcards();
   const text = input.value.trim();
   if (!text && !attached) return;
 
-  clearError();
   const file = attached;
-  const startsNew = Boolean(file) && turnCount > 0; // a new PDF starts a fresh conversation
-
   setBusy(true);
+
+  // Attaching a PDF to a conversation that's already going starts a new chat.
+  if (file && turnCount > 0) await startNewChat({ keepDraft: true });
+  clearError();
+
   const userEl = addUserMessage(text, file?.name);
   const loadingEl = showLoading(file ? "Reading your PDF" : "Thinking");
 
@@ -263,20 +375,19 @@ async function submit() {
   const fail = (message) => {
     loadingEl.remove();
     userEl.remove();
+    if (turnCount === 0) setMode("start"); // nothing saved yet, so go back to the start screen
     showError(message);
   };
 
   try {
     const pdf = file ? await fileToBase64(file) : null;
-    const result = await window.api.askAI({ prompt: text, pdf });
+    const result = await window.api.askAI({ prompt: text, pdf, fileName: file?.name });
 
     if (result && result.ok) {
       loadingEl.remove();
       addAIMessage(result.text);
-      if (startsNew) {
-        userEl.before(makeDivider("New document. Earlier messages are no longer remembered."));
-      }
       turnCount += 1;
+      currentId = result.id;
       input.value = "";
       clearAttachment();
       if (!app.classList.contains("chat")) setMode("chat");
@@ -318,19 +429,6 @@ input.addEventListener("keydown", (e) => {
     e.preventDefault();
     submit();
   }
-});
-
-newChatBtn.addEventListener("click", async () => {
-  if (busy) return;
-  await window.api.resetChat();
-  output.innerHTML = "";
-  turnCount = 0;
-  errorEl = null;
-  startStatus.innerHTML = "";
-  input.value = "";
-  clearAttachment();
-  setMode("start");
-  input.focus();
 });
 
 settingsBtn.addEventListener("click", async () => {

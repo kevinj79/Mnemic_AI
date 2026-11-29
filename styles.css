@@ -225,3 +225,153 @@ button:disabled { opacity: 0.5; cursor: default; }
   color: var(--muted);
 }
 #output .loading { justify-content: flex-start; padding: 0.25rem 0 1rem; }
+
+/* Sidebar */
+#toggle-sidebar { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 5; }
+#app.setup #toggle-sidebar { display: none; }
+
+#scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+#scrim.open { opacity: 1; pointer-events: auto; }
+
+#sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  width: min(300px, 85vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.2s ease, visibility 0s linear 0.2s;
+}
+#sidebar.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-head strong { font-size: 1.05rem; }
+#close-sidebar { border: 0; padding: 0.15rem 0.6rem; font-size: 1.2rem; }
+#sidebar-new { width: 100%; }
+
+#chat-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+#chat-list .empty { margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.chat-row { display: flex; align-items: center; border-radius: 10px; }
+.chat-row:hover, .chat-row.active { background: var(--surface); }
+.chat-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.5rem 0.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-open:hover:not(:disabled) { background: transparent; }
+.chat-delete { border: 0; background: transparent; padding: 0.25rem 0.55rem; color: var(--muted); opacity: 0; }
+.chat-row:hover .chat-delete, .chat-delete:focus-visible { opacity: 1; }
+.chat-delete:hover:not(:disabled) { color: var(--error); background: transparent; }
+
+/* Sidebar sections */
+#sidebar-lists { flex: 1; min-height: 0; overflow-y: auto; }
+#chat-list { flex: none; overflow: visible; }
+#deck-list { display: flex; flex-direction: column; gap: 2px; }
+#deck-list .empty { margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.list-title {
+  margin: 1rem 0 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#sidebar-lists > .list-title:first-child { margin-top: 0; }
+
+/* Flashcard mode on the composer */
+#flash-btn.active { border-color: var(--accent); color: var(--accent); }
+.fc-hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Deck viewer */
+#deck { display: none; }
+#app.deck header { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+#app.deck header h1 { font-size: 1.15rem; }
+#app.deck #output-wrap,
+#app.deck #composer,
+#app.deck #start-status,
+#app.deck #open-settings { display: none; }
+#app.deck #deck {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.deck-top { width: min(100%, 640px); display: flex; align-items: center; gap: 0.75rem; }
+.deck-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.deck-heading strong,
+.deck-heading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-heading span { color: var(--muted); font-size: 0.85rem; }
+#deck-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.card-scene { width: min(100%, 640px); perspective: 1200px; }
+.card {
+  position: relative;
+  width: 100%;
+  height: min(55vh, 360px);
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+  cursor: pointer;
+  outline: none;
+}
+.card.flipped { transform: rotateY(180deg); }
+.card.no-anim { transition: none; }
+.card:focus-visible .face { border-color: var(--accent); }
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 1.5rem;
+  overflow-y: auto;
+  text-align: center;
+  font-size: 1.3rem;
+  line-height: 1.4;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.face span { margin: auto; overflow-wrap: anywhere; }
+.face.back { transform: rotateY(180deg); background: var(--bg); border-color: var(--accent); }
+
+.card-hint { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.deck-controls { display: flex; gap: 0.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+
+/* Show the line breaks inside a card, so the reading, meaning, and example sit on their own lines */
+.face span { white-space: pre-line; }
